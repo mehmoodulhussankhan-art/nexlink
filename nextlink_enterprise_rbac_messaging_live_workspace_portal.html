@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-view-mode="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" id="app-viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>NextLink Enterprise Portal — RBAC, Messaging &amp; Live Office Workspaces</title>
+  <style>
+    /* =====================================================================
+       THEME TOKENS & SPACE-LEVEL ACCENT VARIABLES (DARK & LIGHT MODES)
+    ====================================================================== */
+    :root {
+      --bg-base: #121316;
+      --bg-surface: #1A1D23;
+      --bg-elevated: #22262F;
+      --bg-hover: #2A2F3B;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text-primary: #F3F4F6;
+      --text-secondary: #A1A7B5;
+      --text-muted: #6E7585;
+
+      /* Prismatic & Space Accent Palette */
+      --accent-teal: #14B8A6;
+      --accent-cyan: #06B6D4;
+      --accent-violet: #8B5CF6;
+      --accent-amber: #F59E0B;
+      --accent-rose: #F43F5E;
+      --accent-emerald: #10B981;
+      --accent-blue: #3B82F6;
+
+      --space-accent: #14B8A6;
+      --space-accent-soft: rgba(20, 184, 166, 0.16);
+      --space-gradient: linear-gradient(135deg, rgba(20, 184, 166, 0.22), rgba(139, 92, 246, 0.18));
+
+      --aurora-1: rgba(20, 184, 166, 0.14);
+      --aurora-2: rgba(139, 92, 246, 0.14);
+      --aurora-3: rgba(245, 158, 11, 0.10);
+      --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.45);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    html[data-theme="light"] {
+      --bg-base: #F5F5F7;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #EFEFF3;
+      --bg-hover: #E5E6EC;
+      --border-subtle: rgba(18, 19, 22, 0.09);
+      --border-strong: rgba(18, 19, 22, 0.18);
+      --text-primary: #14161B;
+      --text-secondary: #4B5262;
+      --text-muted: #7C8496;
+      --aurora-1: rgba(20, 184, 166, 0.12);
+      --aurora-2: rgba(139, 92, 246, 0.12);
+      --aurora-3: rgba(245, 158, 11, 0.10);
+      --shadow-card: 0 14px 34px rgba(18, 19, 22, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Ambient Prismatic Aurora Layer */
+    .ambient-aurora {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 12% 18%, var(--aurora-1), transparent 42%),
+        radial-gradient(circle at 86% 22%, var(--aurora-2), transparent 44%),
+        radial-gradient(circle at 52% 88%, var(--aurora-3), transparent 46%);
+    }
+
+    /* View Mode & Orientation Frames */
+    html[data-view-mode="mobile"] body {
+      max-width: 430px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border-strong);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
+    }
+
+    html[data-view-mode="desktop"] body {
+      min-width: 1120px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--space-accent);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--space-accent), var(--accent-violet));
+      color: #FFFFFF;
+      border: none;
+      box-shadow: 0 6px 18px rgba(20, 184, 166, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.16);
+      color: #FB7185;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .role-developer  { background: rgba(139, 92, 246, 0.18); color: #C4B5FD; border-color: rgba(139, 92, 246, 0.4); }
+    .role-admin      { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border-color: rgba(245, 158, 11, 0.4); }
+    .role-supervisor { background: rgba(20, 184, 166, 0.18); color: #5EEAD4; border-color: rgba(20, 184, 166, 0.4); }
+    .role-user       { background: rgba(59, 130, 246, 0.18); color: #93C5FD; border-color: rgba(59, 130, 246, 0.4); }
+
+    html[data-theme="light"] .role-developer  { color: #6D28D9; }
+    html[data-theme="light"] .role-admin      { color: #B45309; }
+    html[data-theme="light"] .role-supervisor { color: #0F766E; }
+    html[data-theme="light"] .role-user       { color: #1D4ED8; }
+
+    /* =====================================================================
+       LOGIN VIEW & FIBER NETWORK CANVAS
+    ====================================================================== */
+    #login-screen {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 20px 24px;
+      z-index: 2;
+    }
+
+    #fiber-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: auto;
+    }
+
+    .login-topbar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .login-topbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      background: rgba(26, 29, 35, 0.78);
+      backdrop-filter: blur(14px);
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+    }
+
+    html[data-theme="light"] .login-topbar-group {
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .mode-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-pill.active {
+      background: linear-gradient(135deg, var(--accent-teal), var(--accent-violet));
+      color: #FFFFFF;
+    }
+
+    .login-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      background: rgba(26, 29, 35, 0.84);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    html[data-theme="light"] .login-card {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .login-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-teal), var(--accent-cyan), var(--accent-violet), var(--accent-amber), var(--accent-rose));
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, var(--accent-teal), var(--accent-violet));
+      box-shadow: 0 10px 24px rgba(139, 92, 246, 0.35);
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .input:focus {
+      border-color: var(--space-accent);
+    }
+
+    .dev-credit {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+    }
+
+    .dev-credit span {
+      background: linear-gradient(90deg, var(--accent-teal), var(--accent-violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+
+    /* =====================================================================
+       APP SHELL, SIDEBAR, WORKSPACES & TABLES
+    ====================================================================== */
+    #app-shell {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .app-header::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--space-accent), var(--accent-violet), var(--accent-amber));
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-tab {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-tab.active {
+      background: var(--space-accent-soft);
+      color: var(--text-primary);
+      border-color: var(--space-accent);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      flex: 1;
+      min-height: calc(100dvh - 58px);
+    }
+
+    html[data-view-mode="mobile"] .main-grid {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 820px) {
+      html:not([data-view-mode="desktop"]) .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .channel-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .channel-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .channel-item.active {
+      background: var(--space-gradient);
+      border-color: var(--space-accent);
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .workspace-area {
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+      min-width: 0;
+    }
+
+    .space-banner {
+      padding: 14px 18px;
+      background: var(--space-gradient);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .messages-feed {
+      flex: 1;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      max-height: 58dvh;
+    }
+
+    .msg-bubble {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .msg-bubble.mine {
+      align-self: flex-end;
+      background: var(--space-gradient);
+      border-color: var(--space-accent);
+    }
+
+    .composer-bar {
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .readonly-banner {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .panel-container {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.data-table th, table.data-table td {
+      padding: 9px 10px;
+      border: 1px solid var(--border-subtle);
+      text-align: left;
+    }
+
+    table.data-table th {
+      background: var(--bg-elevated);
+      font-weight: 700;
+    }
+
+    .sheet-cell {
+      width: 100%;
+      min-width: 90px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 99;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--space-accent);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* MODAL OVERLAY */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(10, 12, 16, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .modal-box::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-teal), var(--accent-violet), var(--accent-amber));
+    }
+
+    .workflow-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .wf-step {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .wf-step.done {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34D399;
+    }
+
+    .wf-step.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #FBBF24;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-aurora"></div>
+
+  <!-- =====================================================================
+       LOGIN SCREEN (USERNAME, PASSWORD, SIGN IN & CREATE USER REQUEST)
+  ====================================================================== -->
+  <div id="login-screen">
+    <canvas id="fiber-canvas"></canvas>
+
+    <div class="login-topbar">
+      <div class="login-topbar-group">
+        <button type="button" class="mode-pill active" id="btn-mode-auto" onclick="setViewMode('auto')">Auto</button>
+        <button type="button" class="mode-pill" id="btn-mode-mobile" onclick="setViewMode('mobile')">Mobile Mode</button>
+        <button type="button" class="mode-pill" id="btn-mode-desktop" onclick="setViewMode('desktop')">Desktop Website</button>
+      </div>
+      <div class="login-topbar-group">
+        <button type="button" class="mode-pill" id="btn-theme-toggle" onclick="toggleTheme()">Light / Dark</button>
+      </div>
+    </div>
+
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-logo">NL</div>
+        <h2 style="font-size: 20px; font-weight: 800;">NextLink Portal</h2>
+        <p id="login-subtitle" style="font-size: 12.5px; color: var(--text-secondary); margin-top: 4px;">
+          Sign in with your username and password
+        </p>
+      </div>
+
+      <!-- STANDARD SIGN-IN FORM (ONLY USERNAME & PASSWORD) -->
+      <div id="standard-login-form">
+        <div class="field-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" class="input" autocomplete="off" value="" placeholder="Enter username" onkeydown="if(event.key==='Enter')handleLogin()" />
+        </div>
+
+        <div class="field-group">
+          <label for="login-pass">Password</label>
+          <input type="password" id="login-pass" class="input" autocomplete="new-password" value="" placeholder="Enter password" onkeydown="if(event.key==='Enter')handleLogin()" />
+        </div>
+
+        <button type="button" class="btn btn-primary" style="width: 100%; padding: 11px;" onclick="handleLogin()">
+          Sign In
+        </button>
+
+        <div style="margin-top: 14px; text-align: center;">
+          <button type="button" class="btn" style="width: 100%;" onclick="openUserRequestModal()">
+            Create User Request
+          </button>
+        </div>
+
+        <div class="dev-credit">
+          This app is developed by <span>DEV-Team</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CREATE USER REQUEST POP-UP MODAL
+  ====================================================================== -->
+  <div id="user-request-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3 style="font-size: 17px; font-weight: 800;">Create User Request</h3>
+        <button type="button" class="btn" style="padding: 4px 10px;" onclick="closeUserRequestModal()">X</button>
+      </div>
+      <p id="request-modal-hint" style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
+        Submit your details. Your request routes to Admin for initial approval and Developer for final approval.
+      </p>
+
+      <div class="field-group">
+        <label for="req-username">Username</label>
+        <input type="text" id="req-username" class="input" autocomplete="off" value="" placeholder="Choose a username" />
+      </div>
+
+      <div class="field-group">
+        <label for="req-email">Email Address</label>
+        <input type="email" id="req-email" class="input" autocomplete="off" value="" placeholder="Enter your email address" />
+      </div>
+
+      <div class="field-group">
+        <label for="req-pass">Password</label>
+        <input type="password" id="req-pass" class="input" autocomplete="new-password" value="" placeholder="Create password" />
+      </div>
+
+      <div class="field-group">
+        <label for="req-role">Requested Role</label>
+        <select id="req-role" class="input">
+          <option value="user">User</option>
+          <option value="supervisor">Supervisor</option>
+          <option value="admin">Admin</option>
+          <option value="developer">Developer</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-top: 16px;">
+        <button type="button" class="btn" style="flex: 1;" onclick="closeUserRequestModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" style="flex: 2;" onclick="submitUserRequest()">Submit Request</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN PORTAL SHELL
+  ====================================================================== -->
+  <div id="app-shell" class="hidden">
+    <div class="app-header">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <strong style="font-size: 15px;">NextLink</strong>
+        <span id="current-user-badge" class="badge role-developer">Developer</span>
+        <span id="orientation-indicator" class="badge">Auto View</span>
+      </div>
+
+      <div class="nav-tabs">
+        <button type="button" class="nav-tab active" data-tab="chat" onclick="switchTab('chat')">Messaging &amp; Groups</button>
+        <button type="button" class="nav-tab" data-tab="office" onclick="switchTab('office')">Live Workspaces</button>
+        <button type="button" class="nav-tab" data-tab="vault" onclick="switchTab('vault')">Shared Files</button>
+        <button type="button" class="nav-tab" data-tab="rbac" onclick="switchTab('rbac')">RBAC &amp; Workflow</button>
+        <button type="button" class="nav-tab" data-tab="db" onclick="switchTab('db')">System DB &amp; Sheets</button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <button type="button" class="btn" onclick="setViewMode('mobile')">Mobile</button>
+        <button type="button" class="btn" onclick="setViewMode('desktop')">Desktop</button>
+        <button type="button" class="btn" onclick="toggleTheme()">Theme</button>
+        <button type="button" class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: MESSAGING & GROUPS -->
+    <div id="tab-chat" class="main-grid">
+      <div class="sidebar">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="font-size: 13px;">Spaces &amp; Channels</strong>
+          <button type="button" class="btn" id="btn-new-group" onclick="createGroupPrompt()">+ Group</button>
+        </div>
+        <div id="channel-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+      </div>
+
+      <div class="workspace-area">
+        <div class="space-banner">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h3 id="active-channel-name" style="font-size: 16px;">General Operations</h3>
+              <span id="active-channel-badge" class="badge">Admin / Dev Only</span>
+            </div>
+            <p id="active-channel-desc" style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+              Broadcast operational directives. Only Admin or Developer roles can post or launch calls here.
+            </p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <button type="button" class="btn" id="btn-audio-call" onclick="triggerCall('Audio Call')">Audio Call</button>
+            <button type="button" class="btn" id="btn-video-call" onclick="triggerCall('Video Call')">Video Call</button>
+            <button type="button" class="btn" id="btn-screen-share" onclick="triggerCall('Screen Share')">Screen Share</button>
+            <button type="button" class="btn" onclick="exportChannelCSV()">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="messages-feed" class="messages-feed"></div>
+
+        <div id="composer-container" class="composer-bar"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: COLLABORATIVE LIVE WORKSPACES -->
+    <div id="tab-office" class="panel-container hidden">
+      <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+        <div>
+          <h3 style="font-size: 16px;">Collaborative Live Office Workspaces</h3>
+          <p style="font-size: 12.5px; color: var(--text-secondary);">
+            Any role can create private or team workspaces for Live Sheets, Docs, and Slides, invite members, and close/lock when completed.
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="new-ws-title" class="input" autocomplete="off" value="" placeholder="Enter workspace title" style="width: 240px;" />
+          <select id="new-ws-privacy" class="input" style="width: 140px;">
+            <option value="private">Private (Invited)</option>
+            <option value="team">Team Shared</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="createWorkspace()">Create Workspace</button>
+        </div>
+      </div>
+
+      <div id="workspace-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;"></div>
+
+      <div id="active-workspace-editor" class="card hidden"></div>
+    </div>
+
+    <!-- TAB 3: SHARED FILES VAULT -->
+    <div id="tab-vault" class="panel-container hidden">
+      <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+        <div>
+          <h3 style="font-size: 16px;">System Shared File Vault</h3>
+          <p style="font-size: 12.5px; color: var(--text-secondary);">Files shared across authorized spaces are stored in your local system database.</p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <input type="file" id="vault-file-input" class="input" />
+          <button type="button" class="btn btn-primary" id="btn-upload-file" onclick="uploadVaultFile()">Upload File</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>File Name</th>
+              <th>Size</th>
+              <th>Uploaded By</th>
+              <th>Space</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="vault-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: RBAC, APPROVAL WORKFLOW & PRIVILEGE REQUESTS -->
+    <div id="tab-rbac" class="panel-container hidden">
+      <!-- APPROVAL WORKFLOW QUEUE -->
+      <div class="card">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+          <div>
+            <h3 style="font-size: 15px;">Approval Workflow Queue</h3>
+            <p style="font-size: 12px; color: var(--text-secondary);">
+              Account Requests: Admin &rarr; Developer &bull; Privilege Requests: User &rarr; Supervisor &rarr; Admin &rarr; Developer (Developer can Force Approve any stage)
+            </p>
+          </div>
+          <span id="workflow-count-badge" class="badge">0 Pending</span>
+        </div>
+        <div id="workflow-queue-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </div>
+
+      <!-- USER PRIVILEGE REQUEST FORM -->
+      <div class="card" id="privilege-request-card">
+        <h3 style="font-size: 15px; margin-bottom: 6px;">Request Additional Privilege (Escalation Workflow)</h3>
+        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">
+          Routes sequentially through Supervisor &rarr; Admin &rarr; Developer for final approval.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <select id="priv-req-target" class="input" style="max-width: 210px;"></select>
+          <select id="priv-req-perm" class="input" style="max-width: 190px;">
+            <option value="msg">Messaging Access</option>
+            <option value="audio">Audio Call</option>
+            <option value="video">Video Call</option>
+            <option value="screen">Screen Share</option>
+            <option value="files">File Sharing</option>
+            <option value="group">Create Private Group</option>
+            <option value="mobileNotify">Mobile Call Push</option>
+          </select>
+          <input type="text" id="priv-req-reason" class="input" autocomplete="off" value="" placeholder="Reason for privilege" style="flex: 1; min-width: 180px;" />
+          <button type="button" class="btn btn-primary" onclick="submitPrivilegeRequest()">Submit Privilege Request</button>
+        </div>
+      </div>
+
+      <!-- DIRECT PROVISIONING (DEVELOPER & ADMIN) -->
+      <div class="card" id="create-user-card">
+        <h3 style="font-size: 15px; margin-bottom: 10px;">Direct Provisioning (Developer &amp; Admin Only)</h3>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <input type="text" id="new-user-name" class="input" autocomplete="off" value="" placeholder="Username" style="max-width: 180px;" />
+          <input type="email" id="new-user-email" class="input" autocomplete="off" value="" placeholder="Email Address" style="max-width: 190px;" />
+          <input type="password" id="new-user-pass" class="input" autocomplete="new-password" value="" placeholder="Password" style="max-width: 150px;" />
+          <select id="new-user-role" class="input" style="max-width: 150px;">
+            <option value="user">User</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="provisionUser()">Create User</button>
+        </div>
+      const DB_KEY = 'nextlink_enterprise_workflow_db_v4';
+
+      function defaultPermsForRole(role) {
+        const elevated = role === 'developer' || role === 'admin' || role === 'supervisor';
+        return {
+          msg: true,
+          audio: elevated,
+          video: elevated,
+          screen: elevated,
+          files: role !== 'user',
+          group: elevated,
+          mobileNotify: true
+        };
+      }
+
+      const defaultState = {
+        theme: 'dark',
+        viewMode: 'auto',
+        currentUserId: null,
+        activeChannelId: 'grp-general',
+        activeWorkspaceId: null,
+        users: [
+          {
+            id: 'u-dev-khan',
+            name: 'Khan@nex.com',
+            email: 'Khan@nex.com',
+            pass: 'ADSasd@1010@',
+            role: 'developer',
+            perms: defaultPermsForRole('developer')
+          },
+          {
+            id: 'u-admin-nex',
+            name: 'Admin@nex.com',
+            email: 'Admin@nex.com',
+            pass: 'ADSasd@1010@',
+            role: 'admin',
+            perms: defaultPermsForRole('admin')
+          },
+          {
+            id: 'u-sup-nex',
+            name: 'Sup@nex.com',
+            email: 'Sup@nex.com',
+            pass: 'ADSasd@1010@',
+            role: 'supervisor',
+            perms: defaultPermsForRole('supervisor')
+          },
+          {
+            id: 'u-view-nex',
+            name: 'View@nex.com',
+            email: 'View@nex.com',
+            pass: 'ADSasd@1010@',
+            role: 'user',
+            perms: defaultPermsForRole('user')
+          }
+        ],
+        workflowRequests: [],
+        channels: [
+          {
+            id: 'grp-general',
+            name: 'General Operations',
+            type: 'group',
+            color: '#F59E0B',
+            adminDevOnly: true,
+            desc: 'Official operational broadcasts. Only Admin or Developer roles can operate this channel.'
+          },
+          {
+            id: 'dm-saved',
+            name: 'Saved Messages',
+            type: 'saved',
+            color: '#06B6D4',
+            adminDevOnly: false,
+            desc: 'Personal cloud notes and bookmarked items.'
+          }
+        ],
+        messages: [],
+        files: [],
+        workspaces: [],
+        auditLogs: []
+      };
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(DB_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.workflowRequests)) parsed.workflowRequests = [];
+          return Object.assign({}, defaultState, parsed);
+        } catch (e) {
+          return JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(DB_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function addAudit(msg) {
+        const stamp = new Date().toLocaleTimeString();
+        state.auditLogs.unshift('[' + stamp + '] ' + msg);
+        if (state.auditLogs.length > 60) state.auditLogs.pop();
+        saveState();
+      }
+
+      function showToast(text) {
+        const el = document.getElementById('toast-box');
+        el.textContent = text;
+        el.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+      }
+
+      function getCurrentUser() {
+        return state.users.find((u) => u.id === state.currentUserId) || null;
+      }
+
+      /* THEME & VIEWPORT / ORIENTATION CONTROL */
+      window.toggleTheme = function () {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        saveState();
+      };
+
+      window.setViewMode = function (mode) {
+        state.viewMode = mode;
+        document.documentElement.setAttribute('data-view-mode', mode);
+        const vp = document.getElementById('app-viewport');
+        if (vp) {
+          if (mode === 'mobile') {
+            vp.setAttribute('content', 'width=430, initial-scale=1.0');
+            try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait-primary').catch(() => {}); } catch (e) {}
+          } else if (mode === 'desktop') {
+            vp.setAttribute('content', 'width=1280, initial-scale=0.85');
+            try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape-primary').catch(() => {}); } catch (e) {}
+          } else {
+            vp.setAttribute('content', 'width=device-width, initial-scale=1.0');
+          }
+        }
+        ['auto', 'mobile', 'desktop'].forEach((m) => {
+          const btn = document.getElementById('btn-mode-' + m);
+          if (btn) btn.classList.toggle('active', m === mode);
+        });
+        const ind = document.getElementById('orientation-indicator');
+        if (ind) {
+          ind.textContent = mode === 'mobile' ? 'Mobile Portrait' : (mode === 'desktop' ? 'Desktop Website' : 'Auto Responsive');
+        }
+        saveState();
+        showToast('Switched layout to ' + mode.toUpperCase() + ' mode');
+      };
+
+      /* INTERACTIVE COLOR-SHIFTING FIBER NETWORK CANVAS */
+      function initFiberCanvas() {
+        const canvas = document.getElementById('fiber-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        let hueBase = 175;
+        const pointer = { x: null, y: null, active: false };
+        const shockwaves = [];
+        const count = Math.min(75, Math.floor((width * height) / 14000));
+        const dots = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.85,
+          vy: (Math.random() - 0.5) * 0.85,
+          r: 2 + Math.random() * 2,
+          hueOffset: Math.random() * 140
+        }));
+
+        window.addEventListener('resize', () => {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.active = true;
+        });
+
+        function releasePointer() {
+          pointer.active = false;
+          pointer.x = null;
+          pointer.y = null;
+          dots.forEach((d) => {
+            d.vx += (Math.random() - 0.5) * 0.4;
+            d.vy += (Math.random() - 0.5) * 0.4;
+          });
+        }
+
+        canvas.addEventListener('mouseleave', releasePointer);
+        window.addEventListener('blur', releasePointer);
+
+        canvas.addEventListener('click', (e) => {
+          hueBase = (hueBase + 55) % 360;
+          shockwaves.push({ x: e.clientX, y: e.clientY, radius: 8, alpha: 0.9 });
+          dots.forEach((d) => {
+            const dx = e.clientX - d.x;
+            const dy = e.clientY - d.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            if (dist < 220) {
+              d.vx += (dx / dist) * 1.4;
+              d.vy += (dy / dist) * 1.4;
+            }
+          });
+        });
+
+        function animate() {
+          ctx.clearRect(0, 0, width, height);
+          hueBase = (hueBase + 0.15) % 360;
+
+          for (let s = shockwaves.length - 1; s >= 0; s--) {
+            const sw = shockwaves[s];
+            sw.radius += 5;
+            sw.alpha -= 0.02;
+            if (sw.alpha <= 0) {
+              shockwaves.splice(s, 1);
+            } else {
+              ctx.beginPath();
+              ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+              ctx.strokeStyle = `hsla(${hueBase}, 85%, 60%, ${sw.alpha})`;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          }
+
+          for (let i = 0; i < dots.length; i++) {
+            const d = dots[i];
+            if (pointer.active && pointer.x !== null) {
+              const dx = pointer.x - d.x;
+              const dy = pointer.y - d.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 190 && dist > 1) {
+                d.vx += (dx / dist) * 0.04;
+                d.vy += (dy / dist) * 0.04;
+              }
+            }
+            d.vx *= 0.985;
+            d.vy *= 0.985;
+            if (Math.hypot(d.vx, d.vy) < 0.25) {
+              d.vx += (Math.random() - 0.5) * 0.12;
+              d.vy += (Math.random() - 0.5) * 0.12;
+            }
+            d.x += d.vx;
+            d.y += d.vy;
+
+            if (d.x < 0 || d.x > width) d.vx *= -1;
+            if (d.y < 0 || d.y > height) d.vy *= -1;
+
+            const nodeHue = (hueBase + d.hueOffset) % 360;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${nodeHue}, 82%, 62%, 0.9)`;
+            ctx.fill();
+
+            for (let j = i + 1; j < dots.length; j++) {
+              const d2 = dots[j];
+              const dist2 = Math.hypot(d.x - d2.x, d.y - d2.y);
+              if (dist2 < 125) {
+                ctx.beginPath();
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d2.x, d2.y);
+                ctx.strokeStyle = `hsla(${nodeHue}, 80%, 58%, ${(1 - dist2 / 125) * 0.45})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+              }
+            }
+          }
+          requestAnimationFrame(animate);
+        }
+        animate();
+      }
+
+      /* =====================================================================
+         AUTHENTICATION & CREATE USER REQUEST MODAL
+      ====================================================================== */
+      function syncAuthScreen() {
+        const hasUsers = Array.isArray(state.users) && state.users.length > 0;
+        const subtitle = document.getElementById('login-subtitle');
+        const modalHint = document.getElementById('request-modal-hint');
+
+        if (!hasUsers) {
+          subtitle.textContent = 'Sign in or click Create User Request to initialize your first account';
+          if (modalHint) {
+            modalHint.textContent = 'No accounts exist yet. Submit your first Developer account request to activate the system.';
+          }
+        } else {
+          subtitle.textContent = 'Sign in with your username and password';
+          if (modalHint) {
+            modalHint.textContent = 'Your request goes to Admin for initial approval and Developer for final approval.';
+          }
+        }
+      }
+
+      window.openUserRequestModal = function () {
+        document.getElementById('req-username').value = '';
+        document.getElementById('req-email').value = '';
+        document.getElementById('req-pass').value = '';
+        const hasUsers = state.users.length > 0;
+        document.getElementById('req-role').value = hasUsers ? 'user' : 'developer';
+        syncAuthScreen();
+        document.getElementById('user-request-modal').classList.remove('hidden');
+      };
+
+      window.closeUserRequestModal = function () {
+        document.getElementById('user-request-modal').classList.add('hidden');
+      };
+
+      window.submitUserRequest = function () {
+        const username = document.getElementById('req-username').value.trim();
+        const email = document.getElementById('req-email').value.trim().toLowerCase();
+        const pass = document.getElementById('req-pass').value;
+        const role = document.getElementById('req-role').value;
+
+        if (!username || !email || !pass) {
+          showToast('Please enter username, email address, and password.');
+          return;
+        }
+
+        const duplicateUser = state.users.some((u) => u.name.toLowerCase() === username.toLowerCase() || u.email.toLowerCase() === email);
+        const duplicateReq = state.workflowRequests.some((r) => r.status === 'pending' && r.type === 'user_creation' && (r.username.toLowerCase() === username.toLowerCase() || r.email.toLowerCase() === email));
+        if (duplicateUser || duplicateReq) {
+          showToast('Username or email already exists or has a pending request.');
+          return;
+        }
+
+        // Bootstrap the very first Developer account immediately when the system database has zero users
+        if (state.users.length === 0) {
+          const firstDev = {
+            id: 'u-' + Date.now(),
+            name: username,
+            email: email,
+            pass: pass,
+            role: 'developer',
+            perms: defaultPermsForRole('developer')
+          };
+          state.users.push(firstDev);
+          addAudit(`Initial Developer account "${username}" registered.`);
+          closeUserRequestModal();
+          syncAuthScreen();
+          showToast('Initial Developer account created. Please sign in.');
+          return;
+        }
+
+        const req = {
+          id: 'wf-' + Date.now(),
+          type: 'user_creation',
+          username: username,
+          email: email,
+          pass: pass,
+          requestedRole: role,
+          stages: ['admin', 'developer'],
+          currentStageIndex: 0,
+          status: 'pending',
+          approvals: [],
+          createdAt: new Date().toLocaleTimeString()
+        };
+
+        state.workflowRequests.unshift(req);
+        addAudit(`New user request submitted for "${username}" (${role.toUpperCase()}) -> Routed to Admin & Developer.`);
+        closeUserRequestModal();
+        showToast('Request submitted to Admin & Developer for approval.');
+      };
+
+      window.handleLogin = function () {
+        const username = document.getElementById('login-username').value.trim().toLowerCase();
+        const pass = document.getElementById('login-pass').value;
+        if (!username || !pass) {
+          showToast('Enter both username and password.');
+          return;
+        }
+        const user = state.users.find(
+          (u) => (u.name.toLowerCase() === username || u.email.toLowerCase() === username) && u.pass === pass
+        );
+        if (!user) {
+          const pendingMatch = state.workflowRequests.find(
+            (r) => r.status === 'pending' && r.type === 'user_creation' && (r.username.toLowerCase() === username || r.email.toLowerCase() === username)
+          );
+          if (pendingMatch) {
+            const stageName = pendingMatch.stages[pendingMatch.currentStageIndex].toUpperCase();
+            showToast(`Account request is pending ${stageName} approval.`);
+          } else {
+            showToast('Invalid username or password.');
+          }
+          return;
+        }
+        state.currentUserId = user.id;
+        document.getElementById('login-username').value = '';
+        document.getElementById('login-pass').value = '';
+        addAudit(`${user.name} (${user.role.toUpperCase()}) signed in.`);
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        renderAll();
+      };
+
+      window.logout = function () {
+        const u = getCurrentUser();
+        if (u) addAudit(`${u.name} signed out.`);
+        state.currentUserId = null;
+        saveState();
+        document.getElementById('login-username').value = '';
+        document.getElementById('login-pass').value = '';
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+        syncAuthScreen();
+      };
+
+      /* NAVIGATION */
+      window.switchTab = function (tabName) {
+        ['chat', 'office', 'vault', 'rbac', 'db'].forEach((t) => {
+          const panel = document.getElementById('tab-' + t);
+          if (panel) panel.classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+        });
+        renderAll();
+      };
+
+      /* SPACE COLOR & GENERAL OPERATIONS RBAC GUARD */
+      function applySpaceColor(hex) {
+        document.documentElement.style.setProperty('--space-accent', hex);
+        document.documentElement.style.setProperty('--space-accent-soft', hex + '28');
+        document.documentElement.style.setProperty('--space-gradient', `linear-gradient(135deg, ${hex}33, rgba(139, 92, 246, 0.18))`);
+      }
+
+      function canOperateChannel(user, ch) {
+        if (!user || !ch) return false;
+        if (ch.adminDevOnly || ch.id === 'grp-general') {
+          return user.role === 'developer' || user.role === 'admin';
+        }
+        return Boolean(user.perms.msg);
+      }
+
+      /* RENDER CHANNELS & MESSAGES */
+      function renderChat() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const badge = document.getElementById('current-user-badge');
+        badge.textContent = `${user.name} • ${user.role.toUpperCase()}`;
+        badge.className = 'badge role-' + user.role;
+
+        document.getElementById('btn-new-group').disabled = !user.perms.group;
+
+        const list = document.getElementById('channel-list');
+        list.innerHTML = '';
+        state.channels.forEach((ch) => {
+          const div = document.createElement('div');
+          div.className = 'channel-item' + (ch.id === state.activeChannelId ? ' active' : '');
+          div.onclick = () => {
+            state.activeChannelId = ch.id;
+            saveState();
+            renderChat();
+          };
+          const tag = ch.adminDevOnly ? '<span class="badge" style="font-size:10px;">Admin/Dev</span>' : '';
+          div.innerHTML = `
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="color-dot" style="background:${ch.color};"></span>
+              <span style="font-size:13px;font-weight:600;">${ch.name}</span>
+            </div>${tag}`;
+          list.appendChild(div);
+        });
+
+        const activeCh = state.channels.find((c) => c.id === state.activeChannelId) || state.channels[0];
+        applySpaceColor(activeCh.color || '#14B8A6');
+
+        document.getElementById('active-channel-name').textContent = activeCh.name;
+        document.getElementById('active-channel-desc').textContent = activeCh.desc;
+
+        const operable = canOperateChannel(user, activeCh);
+        const chBadge = document.getElementById('active-channel-badge');
+        chBadge.textContent = activeCh.adminDevOnly
+          ? (operable ? 'ADMIN / DEV ACTIVE' : 'READ-ONLY • ADMIN/DEV ONLY')
+          : 'ACTIVE SPACE';
+
+        document.getElementById('btn-audio-call').disabled = !operable || !user.perms.audio;
+        document.getElementById('btn-video-call').disabled = !operable || !user.perms.video;
+        document.getElementById('btn-screen-share').disabled = !operable || !user.perms.screen;
+
+        const feed = document.getElementById('messages-feed');
+        feed.innerHTML = '';
+        const chMessages = state.messages.filter((m) => m.channelId === activeCh.id);
+        if (chMessages.length === 0) {
+          feed.innerHTML = '<div style="text-align:center;color:var(--text-muted);font-size:13px;padding:24px;">No messages in this space yet.</div>';
+        } else {
+          chMessages.forEach((m) => {
+            const b = document.createElement('div');
+            b.className = 'msg-bubble' + (m.senderId === user.id ? ' mine' : '');
+            b.innerHTML = `
+              <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;">
+                ${m.senderName} • ${m.time}
+              </div>
+              <div>${m.text}</div>`;
+            feed.appendChild(b);
+          });
+        }
+
+        const composer = document.getElementById('composer-container');
+        if (!operable) {
+          composer.innerHTML = `<div class="readonly-banner">Read-Only Channel: Only Admin or Developer roles can operate ${activeCh.name}.</div>`;
+        } else {
+          composer.innerHTML = `
+            <input type="text" id="chat-input" class="input" autocomplete="off" value="" placeholder="Write a message in ${activeCh.name}..." style="flex:1;" onkeydown="if(event.key==='Enter')sendMessage()" />
+            <button type="button" class="btn btn-primary" onclick="sendMessage()">Send</button>`;
+        }
+      }
+
+      window.sendMessage = function () {
+        const user = getCurrentUser();
+        const activeCh = state.channels.find((c) => c.id === state.activeChannelId);
+        if (!canOperateChannel(user, activeCh)) {
+          addAudit(`Blocked unauthorized post attempt in ${activeCh.name} by ${user.name}`);
+          showToast('Only Admin or Developer roles can operate General Operations.');
+          return;
+        }
+        const input = document.getElementById('chat-input');
+        const text = input ? input.value.trim() : '';
+        if (!text) return;
+        state.messages.push({
+          id: 'm-' + Date.now(),
+          channelId: activeCh.id,
+          senderId: user.id,
+          senderName: user.name,
+          text,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        input.value = '';
+        saveState();
+        renderChat();
+      };
+
+      window.createGroupPrompt = function () {
+        const user = getCurrentUser();
+        if (!user || !user.perms.group) {
+          showToast('Your role does not have permission to create groups.');
+          return;
+        }
+        const name = prompt('Enter new group channel name:');
+        if (!name || !name.trim()) return;
+        const palette = ['#14B8A6', '#8B5CF6', '#EC4899', '#3B82F6', '#10B981'];
+        const color = palette[state.channels.length % palette.length];
+        const id = 'grp-' + Date.now();
+        state.channels.push({
+          id,
+          name: name.trim(),
+          type: 'group',
+          color,
+          adminDevOnly: false,
+          desc: 'Created by ' + user.name
+        });
+        state.activeChannelId = id;
+        addAudit(`${user.name} created group "${name.trim()}".`);
+        renderChat();
+      };
+
+      window.triggerCall = function (kind) {
+        const user = getCurrentUser();
+        const activeCh = state.channels.find((c) => c.id === state.activeChannelId);
+        if (!canOperateChannel(user, activeCh)) {
+          showToast('Action locked: Admin or Developer required for General Operations.');
+          return;
+        }
+        addAudit(`${user.name} started ${kind} in ${activeCh.name} (Mobile Push Alert sent).`);
+        showToast(`${kind} started in ${activeCh.name} — Mobile notifications dispatched.`);
+      };
+
+      /* COLLABORATIVE LIVE WORKSPACES */
+      function evalFormula(val, grid) {
+        if (typeof val !== 'string' || !val.startsWith('=')) return val;
+        const expr = val.slice(1).toUpperCase().trim();
+        const sumMatch = expr.match(/^SUM\(([A-Z])(\d+):([A-Z])(\d+)\)$/);
+        if (sumMatch) {
+          const c1 = sumMatch[1].charCodeAt(0) - 65;
+          const r1 = parseInt(sumMatch[2], 10) - 1;
+          const c2 = sumMatch[3].charCodeAt(0) - 65;
+          const r2 = parseInt(sumMatch[4], 10) - 1;
+          let total = 0;
+          for (let r = r1; r <= r2; r++) {
+            for (let c = c1; c <= c2; c++) {
+              if (grid[r] && grid[r][c] !== undefined) {
+                const num = parseFloat(evalFormula(grid[r][c], grid));
+                if (!Number.isNaN(num)) total += num;
+              }
+            }
+          }
+          return total;
+        }
+        return val;
+      }
+
+      window.createWorkspace = function () {
+        const user = getCurrentUser();
+        const title = document.getElementById('new-ws-title').value.trim();
+        const privacy = document.getElementById('new-ws-privacy').value;
+        if (!title) {
+          showToast('Please enter a workspace title.');
+          return;
+        }
+        const colors = ['#10B981', '#8B5CF6', '#F59E0B', '#06B6D4', '#F43F5E'];
+        const ws = {
+          id: 'ws-' + Date.now(),
+          title,
+          privacy,
+          color: colors[state.workspaces.length % colors.length],
+          ownerId: user.id,
+          status: 'open',
+          members: [user.email],
+          sheet: [
+            ['Column A', 'Column B', 'Column C', 'Total'],
+            ['', '', '', '=SUM(B2:C2)'],
+            ['', '', '', '=SUM(B3:C3)']
+          ],
+          docContent: '',
+          slides: [{ title, body: '' }]
+        };
+        state.workspaces.unshift(ws);
+        state.activeWorkspaceId = ws.id;
+        document.getElementById('new-ws-title').value = '';
+        addAudit(`${user.name} created workspace "${title}" (${privacy}).`);
+        renderOffice();
+      };
+
+      function renderOffice() {
+        const user = getCurrentUser();
+        if (!user) return;
+        const container = document.getElementById('workspace-cards');
+        container.innerHTML = '';
+
+        const visible = state.workspaces.filter((ws) => {
+          if (ws.privacy === 'team' || user.role === 'developer' || user.role === 'admin') return true;
+          return ws.ownerId === user.id || ws.members.includes(user.email);
+        });
+
+        visible.forEach((ws) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.borderTop = `3px solid ${ws.color}`;
+          card.style.cursor = 'pointer';
+          card.onclick = () => {
+            state.activeWorkspaceId = ws.id;
+            renderOffice();
+          };
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${ws.title}</strong>
+              <span class="badge">${ws.status.toUpperCase()}</span>
+            </div>
+            <p style="font-size:12px;color:var(--text-secondary);margin-top:6px;">
+              Privacy: ${ws.privacy.toUpperCase()} • Members: ${ws.members.length}
+            </p>`;
+          container.appendChild(card);
+        });
+
+        const active = visible.find((w) => w.id === state.activeWorkspaceId) || visible[0];
+        const editor = document.getElementById('active-workspace-editor');
+        if (!active) {
+          editor.classList.add('hidden');
+          return;
+        }
+        editor.classList.remove('hidden');
+        const locked = active.status === 'closed';
+        const canClose = active.ownerId === user.id || user.role === 'developer' || user.role === 'admin';
+
+        const rowsHtml = active.sheet.map((row, rIdx) =>
+          '<tr>' + row.map((cell, cIdx) => {
+            const displayVal = evalFormula(cell, active.sheet);
+            return `<td><input class="sheet-cell" ${locked ? 'disabled' : ''} value="${String(displayVal).replace(/"/g, '&quot;')}" onchange="updateSheetCell('${active.id}',${rIdx},${cIdx},this.value)" /></td>`;
+          }).join('') + '</tr>'
+        ).join('');
+
+        editor.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+            <div>
+              <h3 style="font-size:16px;">${active.title} (${active.status.toUpperCase()})</h3>
+              <p style="font-size:12px;color:var(--text-secondary);">Live Sheet, Document &amp; Slides</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn" onclick="inviteWorkspaceMember('${active.id}')">+ Invite Member</button>
+              <button type="button" class="btn" onclick="addSheetRow('${active.id}')" ${locked ? 'disabled' : ''}>+ Row</button>
+              ${canClose ? `<button type="button" class="btn btn-danger" onclick="toggleWorkspaceStatus('${active.id}')">${locked ? 'Reopen Workspace' : 'Close Workspace'}</button>` : ''}
+            </div>
+          </div>
+          <h4 style="font-size:13px;margin-bottom:6px;">Live Sheet (Supports =SUM(B2:C2))</h4>
+          <div style="overflow-x:auto;margin-bottom:14px;"><table class="data-table"><tbody>${rowsHtml}</tbody></table></div>
+          <h4 style="font-size:13px;margin-bottom:6px;">Live Document</h4>
+          <textarea class="input" rows="4" ${locked ? 'disabled' : ''} placeholder="Write collaborative notes..." onchange="updateWsDoc('${active.id}',this.value)">${active.docContent}</textarea>`;
+      }
+
+      window.updateSheetCell = function (wsId, r, c, val) {
+        const ws = state.workspaces.find((w) => w.id === wsId);
+        if (!ws || ws.status === 'closed') return;
+        ws.sheet[r][c] = val;
+        saveState();
+        renderOffice();
+      };
+
+      window.addSheetRow = function (wsId) {
+        const ws = state.workspaces.find((w) => w.id === wsId);
+        if (!ws || ws.status === 'closed') return;
+        ws.sheet.push(Array(ws.sheet[0].length).fill(''));
+        saveState();
+        renderOffice();
+      };
+
+      window.updateWsDoc = function (wsId, val) {
+        const ws = state.workspaces.find((w) => w.id === wsId);
+        if (!ws || ws.status === 'closed') return;
+        ws.docContent = val;
+        saveState();
+      };
+
+      window.inviteWorkspaceMember = function (wsId) {
+        const ws = state.workspaces.find((w) => w.id === wsId);
+        if (!ws) return;
+        const email = prompt('Enter member email to invite:');
+        if (!email) return;
+        if (!ws.members.includes(email.trim())) {
+          ws.members.push(email.trim());
+          addAudit(`Invited ${email.trim()} to workspace "${ws.title}".`);
+          renderOffice();
+        }
+      };
+
+      window.toggleWorkspaceStatus = function (wsId) {
+        const ws = state.workspaces.find((w) => w.id === wsId);
+        if (!ws) return;
+        ws.status = ws.status === 'open' ? 'closed' : 'open';
+        addAudit(`Workspace "${ws.title}" marked as ${ws.status.toUpperCase()}.`);
+        renderOffice();
+      };
+
+      /* FILES VAULT */
+      function renderVault() {
+        const user = getCurrentUser();
+        if (!user) return;
+        document.getElementById('btn-upload-file').disabled = !user.perms.files;
+        const tbody = document.getElementById('vault-table-body');
+        tbody.innerHTML = '';
+        if (state.files.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No files uploaded yet.</td></tr>';
+          return;
+        }
+        state.files.forEach((f) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td><strong>${f.name}</strong></td><td>${f.size}</td><td>${f.uploadedBy}</td><td>${f.channel}</td><td>${f.time}</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+
+      window.uploadVaultFile = function () {
+        const user = getCurrentUser();
+        if (!user || !user.perms.files) {
+          showToast('File sharing privilege disabled for your account.');
+          return;
+        }
+        const inp = document.getElementById('vault-file-input');
+        const file = inp.files && inp.files[0];
+        if (!file) {
+          showToast('Select a file first.');
+          return;
+        }
+        const activeCh = state.channels.find((c) => c.id === state.activeChannelId);
+        state.files.unshift({
+          id: 'f-' + Date.now(),
+          name: file.name,
+          size: Math.max(1, Math.round(file.size / 1024)) + ' KB',
+          uploadedBy: user.name,
+          channel: activeCh ? activeCh.name : 'Shared Vault',
+          time: new Date().toLocaleString()
+        });
+        inp.value = '';
+        addAudit(`${user.name} uploaded file "${file.name}".`);
+        renderVault();
+        showToast('File stored in local system vault.');
+      };
+
+      /* =====================================================================
+         RBAC, MULTI-STAGE APPROVAL WORKFLOW & PRIVILEGE ESCALATION
+      ====================================================================== */
+      const PERM_LABELS = {
+        msg: 'Messaging Access',
+        audio: 'Audio Call',
+        video: 'Video Call',
+        screen: 'Screen Share',
+        files: 'File Sharing',
+        group: 'Create Private Group',
+        mobileNotify: 'Mobile Call Push'
+      };
+
+      function finalizeWorkflowRequest(req, approver, forced) {
+        req.status = 'approved';
+        req.approvals.push({
+          by: approver.name,
+          role: approver.role,
+          action: forced ? 'FORCE APPROVED' : 'FINAL APPROVED',
+          time: new Date().toLocaleTimeString()
+        });
+
+        if (req.type === 'user_creation') {
+          state.users.push({
+            id: 'u-' + Date.now(),
+            name: req.username,
+            email: req.email,
+            pass: req.pass,
+            role: req.requestedRole,
+            perms: defaultPermsForRole(req.requestedRole)
+          });
+          addAudit(`${approver.name} (${approver.role.toUpperCase()}) ${forced ? 'FORCE APPROVED' : 'APPROVED'} user creation for "${req.username}" (${req.requestedRole.toUpperCase()}).`);
+        } else if (req.type === 'privilege_grant') {
+          const target = state.users.find((u) => u.id === req.targetUserId);
+          if (target) {
+            target.perms[req.permKey] = true;
+          }
+          addAudit(`${approver.name} (${approver.role.toUpperCase()}) ${forced ? 'FORCE APPROVED' : 'APPROVED'} privilege [${PERM_LABELS[req.permKey] || req.permKey}] for "${req.targetUsername}".`);
+        }
+      }
+
+      window.processWorkflowRequest = function (reqId, action) {
+        const current = getCurrentUser();
+        if (!current) return;
+        const req = state.workflowRequests.find((r) => r.id === reqId);
+        if (!req || req.status !== 'pending') return;
+
+        if (action === 'reject') {
+          req.status = 'rejected';
+          req.approvals.push({
+            by: current.name,
+            role: current.role,
+            action: 'REJECTED',
+            time: new Date().toLocaleTimeString()
+          });
+          addAudit(`${current.name} (${current.role.toUpperCase()}) rejected workflow request (${req.id}).`);
+          renderRBAC();
+          showToast('Request rejected.');
+          return;
+        }
+
+        // Developer can forcibly approve ANY request at ANY stage immediately
+        if (action === 'force' && current.role === 'developer') {
+          finalizeWorkflowRequest(req, current, true);
+          renderRBAC();
+          showToast('Developer force-approved request immediately.');
+          return;
+        }
+
+        const expectedStageRole = req.stages[req.currentStageIndex];
+        if (current.role !== expectedStageRole) {
+          showToast(`Waiting for ${expectedStageRole.toUpperCase()} approval first.`);
+          return;
+        }
+
+        req.approvals.push({
+          by: current.name,
+          role: current.role,
+          action: 'APPROVED STAGE',
+          time: new Date().toLocaleTimeString()
+        });
+
+        if (req.currentStageIndex + 1 < req.stages.length) {
+          req.currentStageIndex += 1;
+          const nextRole = req.stages[req.currentStageIndex].toUpperCase();
+          addAudit(`${current.name} (${current.role.toUpperCase()}) approved stage -> Escalated to ${nextRole}.`);
+          showToast(`Stage approved! Forwarded to ${nextRole} for next approval.`);
+        } else {
+          finalizeWorkflowRequest(req, current, false);
+          showToast('Final approval completed!');
+        }
+        renderRBAC();
+      };
+
+      window.submitPrivilegeRequest = function () {
+        const current = getCurrentUser();
+        if (!current) return;
+        const targetId = document.getElementById('priv-req-target').value;
+        const permKey = document.getElementById('priv-req-perm').value;
+        const reason = document.getElementById('priv-req-reason').value.trim();
+        const target = state.users.find((u) => u.id === targetId) || current;
+
+        // Workflow chain: User -> Supervisor -> Admin -> Developer
+        let stages = ['supervisor', 'admin', 'developer'];
+        if (current.role === 'supervisor') {
+          stages = ['admin', 'developer'];
+        } else if (current.role === 'admin') {
+          stages = ['developer'];
+        } else if (current.role === 'developer') {
+          target.perms[permKey] = true;
+          addAudit(`Developer ${current.name} directly granted [${PERM_LABELS[permKey]}] to ${target.name}.`);
+          document.getElementById('priv-req-reason').value = '';
+          renderRBAC();
+          showToast('Privilege granted immediately.');
+          return;
+        }
+
+        const req = {
+          id: 'wf-' + Date.now(),
+          type: 'privilege_grant',
+          requestedBy: current.name,
+          requesterRole: current.role,
+          targetUserId: target.id,
+          targetUsername: target.name,
+          permKey: permKey,
+          reason: reason || 'Operational requirement',
+          stages: stages,
+          currentStageIndex: 0,
+          status: 'pending',
+          approvals: [],
+          createdAt: new Date().toLocaleTimeString()
+        };
+
+        state.workflowRequests.unshift(req);
+        document.getElementById('priv-req-reason').value = '';
+        addAudit(`${current.name} (${current.role.toUpperCase()}) requested [${PERM_LABELS[permKey]}] for ${target.name} -> Routed to ${stages[0].toUpperCase()}.`);
+        renderRBAC();
+        showToast(`Privilege request routed to ${stages[0].toUpperCase()} for approval.`);
+      };
+
+      function renderRBAC() {
+        const current = getCurrentUser();
+        if (!current) return;
+        const canManage = current.role === 'developer' || current.role === 'admin';
+        document.getElementById('create-user-card').classList.toggle('hidden', !canManage);
+
+        // Populate privilege request target dropdown
+        const targetSel = document.getElementById('priv-req-target');
+        if (targetSel) {
+          targetSel.innerHTML = '';
+          state.users.forEach((u) => {
+            if (current.role === 'user' && u.id !== current.id) return;
+            const opt = document.createElement('option');
+            opt.value = u.id;
+            opt.textContent = `${u.name} (${u.role.toUpperCase()})`;
+            targetSel.appendChild(opt);
+          });
+        }
+
+        // Render Workflow Queue
+        const pendingReqs = state.workflowRequests.filter((r) => r.status === 'pending');
+        document.getElementById('workflow-count-badge').textContent = `${pendingReqs.length} Pending`;
+        const qList = document.getElementById('workflow-queue-list');
+        qList.innerHTML = '';
+
+        if (state.workflowRequests.length === 0) {
+          qList.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">No workflow requests in queue.</div>';
+        } else {
+          state.workflowRequests.forEach((req) => {
+            const box = document.createElement('div');
+            box.style.padding = '12px';
+            box.style.borderRadius = '10px';
+            box.style.background = 'var(--bg-elevated)';
+            box.style.border = '1px solid var(--border-subtle)';
+
+            const expectedRole = req.stages[req.currentStageIndex];
+            const canApproveStage = req.status === 'pending' && current.role === expectedRole;
+            const canForceApprove = req.status === 'pending' && current.role === 'developer';
+            const canReject = req.status === 'pending' && (canApproveStage || canForceApprove);
+
+            const chainHtml = req.stages.map((st, idx) => {
+              let cls = 'wf-step';
+              if (req.status === 'approved' || idx < req.currentStageIndex) cls += ' done';
+              else if (req.status === 'pending' && idx === req.currentStageIndex) cls += ' active';
+              return `<span class="${cls}">${idx + 1}. ${st.toUpperCase()}</span>`;
+            }).join(' &rarr; ');
+
+            const titleText = req.type === 'user_creation'
+              ? `New Account Request: <strong>${req.username}</strong> (${req.email}) &bull; Role: <span class="badge role-${req.requestedRole}">${req.requestedRole.toUpperCase()}</span>`
+              : `Privilege Request: <strong>${PERM_LABELS[req.permKey] || req.permKey}</strong> for <strong>${req.targetUsername}</strong> <span style="color:var(--text-secondary);">(${req.reason})</span>`;
+
+            let actionsHtml = `<span class="badge">${req.status.toUpperCase()}</span>`;
+            if (req.status === 'pending') {
+              actionsHtml = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">`;
+              if (canApproveStage) {
+                actionsHtml += `<button type="button" class="btn btn-primary" onclick="processWorkflowRequest('${req.id}','approve')">Approve (${current.role.toUpperCase()})</button>`;
+              }
+              if (canForceApprove) {
+                actionsHtml += `<button type="button" class="btn" style="border-color:var(--accent-violet);color:#C4B5FD;" onclick="processWorkflowRequest('${req.id}','force')">Force Approve (Developer)</button>`;
+              }
+              if (canReject) {
+                actionsHtml += `<button type="button" class="btn btn-danger" onclick="processWorkflowRequest('${req.id}','reject')">Reject</button>`;
+              }
+              if (!canApproveStage && !canForceApprove) {
+                actionsHtml += `<span class="badge">Awaiting ${expectedRole.toUpperCase()}</span>`;
+              }
+              actionsHtml += `</div>`;
+            }
+
+            box.innerHTML = `
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">
+                <div style="font-size:13px;">${titleText}</div>
+                <span style="font-size:11px;color:var(--text-muted);">${req.createdAt}</span>
+              </div>
+              <div class="workflow-chain">Approval Chain: ${chainHtml}</div>
+              ${actionsHtml}`;
+            qList.appendChild(box);
+          });
+        }
+
+        const tbody = document.getElementById('rbac-table-body');
+        tbody.innerHTML = '';
+        const keys = ['msg', 'audio', 'video', 'screen', 'files', 'group', 'mobileNotify'];
+
+        state.users.forEach((u) => {
+          const editable = (current.role === 'developer' && u.role !== 'developer') ||
+                           (current.role === 'admin' && (u.role === 'supervisor' || u.role === 'user'));
+          const tr = document.createElement('tr');
+          const checks = keys.map((k) =>
+            `<td style="text-align:center;"><input type="checkbox" ${u.perms[k] ? 'checked' : ''} ${!editable ? 'disabled' : ''} onchange="togglePerm('${u.id}','${k}',this.checked)" /></td>`
+          ).join('');
+          tr.innerHTML = `<td><strong>${u.name}</strong><br /><span style="color:var(--text-muted);font-size:11px;">${u.email}</span></td><td><span class="badge role-${u.role}">${u.role.toUpperCase()}</span></td>${checks}`;
+          tbody.appendChild(tr);
+        });
+      }
+
+      window.togglePerm = function (userId, key, val) {
+        const current = getCurrentUser();
+        const target = state.users.find((u) => u.id === userId);
+        if (!target || !current) return;
+
+        // If an Admin grants a privilege to another user, route through Developer approval workflow
+        if (current.role === 'admin' && val === true) {
+          const req = {
+            id: 'wf-' + Date.now(),
+            type: 'privilege_grant',
+            requestedBy: current.name,
+            requesterRole: current.role,
+            targetUserId: target.id,
+            targetUsername: target.name,
+            permKey: key,
+            reason: 'Assigned by Admin',
+            stages: ['developer'],
+            currentStageIndex: 0,
+            status: 'pending',
+            approvals: [],
+            createdAt: new Date().toLocaleTimeString()
+          };
+          state.workflowRequests.unshift(req);
+          addAudit(`Admin ${current.name} assigned [${PERM_LABELS[key]}] to ${target.name} -> Sent to Developer for final approval.`);
+          renderRBAC();
+          showToast('Privilege assignment sent to Developer for final approval.');
+          return;
+        }
+
+        target.perms[key] = val;
+        addAudit(`Updated "${key}" = ${val} for ${target.name}`);
+        renderRBAC();
+      };
+
+      window.provisionUser = function () {
+        const current = getCurrentUser();
+        if (!current || (current.role !== 'developer' && current.role !== 'admin')) return;
+        const name = document.getElementById('new-user-name').value.trim();
+        const email = document.getElementById('new-user-email').value.trim().toLowerCase();
+        const pass = document.getElementById('new-user-pass').value;
+        const role = document.getElementById('new-user-role').value;
+        if (!name || !email || !pass) {
+          showToast('Enter username, email address, and password.');
+          return;
+        }
+        if (current.role === 'admin') {
+          const req = {
+            id: 'wf-' + Date.now(),
+            type: 'user_creation',
+            username: name,
+            email: email,
+            pass: pass,
+            requestedRole: role,
+            stages: ['developer'],
+            currentStageIndex: 0,
+            status: 'pending',
+            approvals: [],
+            createdAt: new Date().toLocaleTimeString()
+          };
+          state.workflowRequests.unshift(req);
+          document.getElementById('new-user-name').value = '';
+          document.getElementById('new-user-email').value = '';
+          document.getElementById('new-user-pass').value = '';
+          addAudit(`Admin ${current.name} created user "${name}" -> Pending Developer final approval.`);
+          renderRBAC();
+          showToast('User submitted to Developer for final approval.');
+          return;
+        }
+
+        state.users.push({
+          id: 'u-' + Date.now(),
+          name,
+          email,
+          pass,
+          role,
+          perms: defaultPermsForRole(role)
+        });
+        document.getElementById('new-user-name').value = '';
+        document.getElementById('new-user-email').value = '';
+        document.getElementById('new-user-pass').value = '';
+        addAudit(`${current.name} created user "${name}" as ${role.toUpperCase()}`);
+        renderRBAC();
+      };
+
+      /* DATABASE & EXPORTS */
+      function renderDB() {
+        const list = document.getElementById('audit-log-list');
+        list.innerHTML = '';
+        if (state.auditLogs.length === 0) {
+          list.innerHTML = '<div style="color:var(--text-muted);">No audit log entries recorded yet.</div>';
+          return;
+        }
+        state.auditLogs.forEach((entry) => {
+          const div = document.createElement('div');
+          div.style.padding = '6px 10px';
+          div.style.background = 'var(--bg-elevated)';
+          div.style.borderRadius = '6px';
+          div.textContent = entry;
+          list.appendChild(div);
+        });
+      }
+
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      window.exportChannelCSV = function () {
+        const activeCh = state.channels.find((c) => c.id === state.activeChannelId);
+        const rows = [['Channel', 'Sender', 'Time', 'Message']];
+        state.messages.filter((m) => m.channelId === activeCh.id).forEach((m) => {
+          rows.push([activeCh.name, m.senderName, m.time, `"${m.text.replace(/"/g, '""')}"`]);
+        });
+        triggerDownload(`${activeCh.name.replace(/\s+/g, '_')}.csv`, rows.map((r) => r.join(',')).join('\n'), 'text/csv');
+      };
+
+      window.exportFullSystemCSV = function () {
+        const rows = [['User', 'Email', 'Role', 'Msg', 'Audio', 'Video', 'Screen', 'Files', 'Group', 'MobileNotify']];
+        state.users.forEach((u) => {
+          rows.push([u.name, u.email, u.role, u.perms.msg, u.perms.audio, u.perms.video, u.perms.screen, u.perms.files, u.perms.group, u.perms.mobileNotify]);
+        });
+        triggerDownload('NextLink_Master_System_Sheet.csv', rows.map((r) => r.join(',')).join('\n'), 'text/csv');
+      };
+
+      window.exportSystemJSON = function () {
+        triggerDownload('NextLink_System_DB.json', JSON.stringify(state, null, 2), 'application/json');
+      };
+
+      function renderAll() {
+        renderChat();
+        renderOffice();
+        renderVault();
+        renderRBAC();
+        renderDB();
+      }
+
+      document.documentElement.setAttribute('data-theme', state.theme || 'dark');
+      setViewMode(state.viewMode || 'auto');
+      syncAuthScreen();
+      initFiberCanvas();
+    })();
+  </script>
+</body>
+</html>
