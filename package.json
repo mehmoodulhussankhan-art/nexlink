@@ -1,0 +1,24 @@
+{
+  "name": "nexlink",
+  "version": "1.0.0",
+  "description": "NextLink Enterprise Portal — RBAC, Messaging & Live Office Workspaces",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mehmoodulhussankhan-art/nexlink.git"
+  },
+  "keywords": [
+    "enterprise",
+    "portal",
+    "rbac",
+    "messaging"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vercel/speed-insights": "^1.0.14"
+  }
+}
